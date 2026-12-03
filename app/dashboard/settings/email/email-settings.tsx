@@ -38,7 +38,7 @@ async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 
-function useAction() {
+function useAction(onSuccess?: (message: string | null) => void) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +50,8 @@ function useAction() {
     try {
       const r = await fn();
       if (r.ok) {
-        setMessage(r.message ?? null);
+        if (onSuccess) onSuccess(r.message ?? null);
+        else setMessage(r.message ?? null);
         router.refresh();
       } else setError(r.error);
     } catch {
@@ -109,18 +110,29 @@ export function SenderForm({ companyName, senderName, replyTo }: { companyName: 
 type DomainInfo = { domain: string; status: string; records: DnsRecord[]; localPart: string; checkedAt: string | null };
 
 export function DomainSection({ companyName, configured, domain }: { companyName: string; configured: boolean; domain: DomainInfo | null }) {
-  if (!domain) return <AddDomain configured={configured} />;
-  return <DomainDetails companyName={companyName} d={domain} />;
+  // Adding or removing swaps this section's content, so the confirmation lives here to survive the swap.
+  const [notice, setNotice] = useState<string | null>(null);
+  return (
+    <>
+      {notice && <p className="ok" role="status">{notice}</p>}
+      {domain ? (
+        <DomainDetails companyName={companyName} d={domain} onSwap={setNotice} />
+      ) : (
+        <AddDomain configured={configured} onSwap={setNotice} />
+      )}
+    </>
+  );
 }
 
-function AddDomain({ configured }: { configured: boolean }) {
+function AddDomain({ configured, onSwap }: { configured: boolean; onSwap: (m: string | null) => void }) {
   const [value, setValue] = useState('');
-  const a = useAction();
+  const a = useAction(onSwap);
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const d = normalizeDomain(value);
     if (!d.ok) return a.setError(d.error);
+    onSwap(null);
     a.run(() => addDomain(d.value));
   }
 
@@ -154,13 +166,13 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
   );
 }
 
-function DomainDetails({ companyName, d }: { companyName: string; d: DomainInfo }) {
+function DomainDetails({ companyName, d, onSwap }: { companyName: string; d: DomainInfo; onSwap: (m: string | null) => void }) {
   const status = domainStatusLabel(d.status);
   const color = status.tone === 'ok' ? 'green' : status.tone === 'bad' ? 'var(--danger)' : 'var(--muted)';
   const [local, setLocal] = useState(d.localPart);
   const check = useAction();
   const from = useAction();
-  const remove = useAction();
+  const remove = useAction(onSwap);
   const instructions = itInstructions(d.domain, d.records, companyName);
   const mailto = `mailto:?subject=${encodeURIComponent(`DNS records for ${d.domain} (Rampup emails)`)}&body=${encodeURIComponent(instructions)}`;
 
@@ -173,6 +185,7 @@ function DomainDetails({ companyName, d }: { companyName: string; d: DomainInfo 
 
   function onRemove() {
     if (!window.confirm(`Remove ${d.domain}? Reminders will go out from Rampup's address again.`)) return;
+    onSwap(null);
     remove.run(() => removeDomain());
   }
 
