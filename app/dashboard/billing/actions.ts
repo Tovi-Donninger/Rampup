@@ -30,7 +30,8 @@ export async function startCheckout(planId: string): Promise<RedirectResult> {
   const admin = createAdminClient();
   if (!admin || !polarConfigured()) return { ok: false, error: NOT_ON };
 
-  const base = await appUrl();
+  // Return links: the address the admin is signed in on. Webhook: the app's fixed main address.
+  const base = await appUrl({ sameAsRequest: true });
   // Already paying? Changes go through the billing portal so nobody ends up with two subscriptions.
   const synced = await syncCompanyBilling(admin, auth.companyId);
   if (!synced.ok) {
@@ -41,7 +42,7 @@ export async function startCheckout(planId: string): Promise<RedirectResult> {
     return { ok: false, error: 'You already have a paid plan. Use "Manage billing" to change or cancel it.' };
   }
 
-  const hook = await ensureWebhook(admin, `${base}/api/webhooks/polar`);
+  const hook = await ensureWebhook(admin, `${await appUrl()}/api/webhooks/polar`);
   if (!hook.ok) console.error('billing: webhook setup failed', hook.status, hook.message); // not fatal: the return page syncs too
 
   const products = await ensureProducts();
@@ -70,7 +71,7 @@ export async function openPortal(): Promise<RedirectResult> {
   const auth = await requireAdmin();
   if (!auth.ok) return auth;
   if (!polarConfigured()) return { ok: false, error: NOT_ON };
-  const portal = await createPortal(auth.companyId, `${await appUrl()}/dashboard/billing`);
+  const portal = await createPortal(auth.companyId, `${await appUrl({ sameAsRequest: true })}/dashboard/billing`);
   if (!portal.ok) {
     console.error('billing: portal failed', portal.status, portal.message);
     if (portal.status === 404 || portal.status === 422) return { ok: false, error: 'There is no billing account yet. Choose a plan first.' };
