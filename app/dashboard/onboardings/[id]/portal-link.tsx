@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
 type Status = { expires_at: string; last_used_at: string | null } | null;
@@ -15,6 +15,7 @@ export default function PortalLink({ onboardingId, personName }: { onboardingId:
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const linkInput = useRef<HTMLInputElement>(null);
 
   async function load() {
     try {
@@ -67,12 +68,29 @@ export default function PortalLink({ onboardingId, personName }: { onboardingId:
 
   async function copy() {
     if (!link) return;
+    setError(null);
+    // Modern clipboard first; some browsers and embedded views block it, so fall back to the classic copy command.
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
+      return;
     } catch {
-      setError('Could not copy automatically. Select the link and copy it yourself.');
+      // fall through
     }
+    const input = linkInput.current;
+    if (input) {
+      input.focus();
+      input.select();
+      try {
+        if (document.execCommand('copy')) {
+          setCopied(true);
+          return;
+        }
+      } catch {
+        // fall through
+      }
+    }
+    setError('Could not copy automatically. The link is selected: press Ctrl+C (or Cmd+C on a Mac) to copy it.');
   }
 
   return (
@@ -85,7 +103,7 @@ export default function PortalLink({ onboardingId, personName }: { onboardingId:
         <>
           <p className="ok">Copy this link now and send it to them. For safety it is shown only once.</p>
           <div className="row">
-            <input readOnly value={link} aria-label="Portal link" onFocus={(e) => e.target.select()} />
+            <input ref={linkInput} readOnly value={link} aria-label="Portal link" onFocus={(e) => e.target.select()} />
             <button type="button" className="btn" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
           </div>
         </>
