@@ -80,7 +80,7 @@ export default function TaskList({
   }
 
   function setOnboardingStatus(status: string) {
-    if (status === 'cancelled' && !window.confirm('Cancel this onboarding?')) return;
+    if (status === 'cancelled' && !window.confirm('Cancel this onboarding? Their portal link will stop working.')) return;
     run((sb) => sb.from('onboardings').update({ status }).eq('id', onboardingId).select('id'));
   }
 
