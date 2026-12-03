@@ -4,7 +4,7 @@ export const SITE = {
   domain: 'getrampup.com',
   tagline: 'Onboarding that gets new people productive faster.',
   // Who runs the service, as shown in the Terms and Privacy Policy.
-  operator: process.env.NEXT_PUBLIC_LEGAL_OPERATOR || 'the operator of Rampup',
+  operator: process.env.NEXT_PUBLIC_LEGAL_OPERATOR || 'Tovi Donninger',
   country: 'Israel',
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@getrampup.com',
   legalUpdated: 'December 3, 2026',
