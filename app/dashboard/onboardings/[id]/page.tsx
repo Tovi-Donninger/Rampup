@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { todayIn } from '@/lib/dates';
 import TaskList, { type OnbTask } from './task-list';
+import PortalLink from './portal-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ id:
   const [tasksRes, memRes, coRes] = await Promise.all([
     supabase
       .from('onboarding_tasks')
-      .select('id, phase_name, title, instructions, task_type, owner_type, due_date, required, position, status')
+      .select('id, phase_name, title, instructions, task_type, owner_type, due_date, required, position, status, response')
       .eq('onboarding_id', id)
       .order('position', { ascending: true }),
     supabase.from('members').select('role').eq('company_id', onb.company_id).eq('user_id', user.id).maybeSingle(),
@@ -50,6 +51,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ id:
         canManage={canManage}
         today={today}
       />
+      {canManage && onb.status === 'active' && <PortalLink onboardingId={onb.id} personName={onb.person_name} />}
     </main>
   );
 }

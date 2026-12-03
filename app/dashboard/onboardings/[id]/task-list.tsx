@@ -15,6 +15,7 @@ export type OnbTask = {
   required: boolean;
   position: number;
   status: string;
+  response: { answer?: string } | null;
 };
 
 const STATUSES: [string, string][] = [
@@ -125,6 +126,12 @@ export default function TaskList({
                         {overdue && <span style={{ color: 'var(--danger)' }}> - overdue</span>}
                       </div>
                       {t.instructions && <div className="ok">{t.instructions}</div>}
+                      {t.response?.answer && (
+                        <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>
+                          <span className="ok">Their answer: </span>
+                          {t.response.answer}
+                        </div>
+                      )}
                     </div>
                     <div style={{ width: 150 }}>
                       {canManage && isActive ? (
