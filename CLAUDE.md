@@ -47,6 +47,9 @@ Portal (new person, no login): /portal/<token>. Tokens are 64 hex chars, stored 
 7. Before public launch: buy Rampup's domain, verify it in Resend, set RESEND_FROM (e.g. "Rampup <reminders@thatdomain>"), then test a real custom-domain verification end to end (owner decided not to buy a domain before the product is built and tested).
    Also before public launch: turn off Vercel SSO protection, set Node 22.x (already), set Supabase Auth Site URL (already set to the Vercel URL).
 
+## Planned for Sunday 2026-12-06 (from the competitor review)
+Build in this order: 1) file uploads for "upload" tasks (Supabase Storage, portal + manager download); 2) company logo/brand colour on the portal and emails; 3) Slack or email digest for managers; 4) e-signatures (or e-sign integration). Then update the landing page claims, and consider raising prices once 1-2 ship. Also: quick trademark check of the name (OnRamp, WorkRamp, Ramped Up exist).
+
 ## Working rules
 - Run `npm install`, `npm run build` and `npm test` before pushing. Fix errors before committing.
 - Validate all inputs and show clear error messages; handle network failures.
