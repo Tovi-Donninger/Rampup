@@ -17,7 +17,9 @@ export default function LoginForm() {
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(
-    params.get('error') === 'confirm' ? 'That link has expired or was already used. Sign in, or ask for a new link.' : null,
+    params.get('error') === 'confirm'
+      ? "That link has expired or was already used. If you were confirming your email, it may already be confirmed: try signing in. To reset your password, request a new link."
+      : null,
   );
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

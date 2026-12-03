@@ -16,3 +16,15 @@ export function safeNext(input: string | null | undefined, fallback = '/dashboar
   if (!v.startsWith('/') || v.startsWith('//') || v.startsWith('/\\') || v.length > 300) return fallback;
   return v;
 }
+
+/** Where to go after an email link: the `next` page inside Supabase's redirect_to (only pages on this site). */
+export function nextFrom(redirectTo: string | null, type: string): string {
+  const fallback = type === 'recovery' ? '/reset-password' : '/dashboard';
+  if (!redirectTo) return fallback;
+  try {
+    const u = new URL(redirectTo, 'https://placeholder.invalid');
+    return safeNext(u.searchParams.get('next') ?? (u.pathname !== '/' ? u.pathname : null), fallback);
+  } catch {
+    return fallback;
+  }
+}

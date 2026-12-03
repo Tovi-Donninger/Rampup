@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildInviteEmail, isInviteRole, roleLabel } from './invites';
-import { safeNext } from './site';
+import { nextFrom, safeNext } from './site';
 
 describe('safeNext', () => {
   it('keeps pages on this site', () => {
@@ -37,5 +37,19 @@ describe('invites', () => {
     expect(m.html).toContain('as a manager');
     expect(m.text).toContain('https://app.example/invite/');
     expect(m.text).toContain('14 days');
+  });
+});
+
+describe('nextFrom (email link destination)', () => {
+  it('takes the next page from the redirect address', () => {
+    expect(nextFrom('https://getrampup.com/auth/callback?next=/invite/abc', 'email')).toBe('/invite/abc');
+    expect(nextFrom('https://getrampup.com/auth/callback?next=%2Freset-password', 'recovery')).toBe('/reset-password');
+  });
+  it('falls back safely', () => {
+    expect(nextFrom(null, 'email')).toBe('/dashboard');
+    expect(nextFrom(null, 'recovery')).toBe('/reset-password');
+    expect(nextFrom('https://getrampup.com', 'email')).toBe('/dashboard');
+    expect(nextFrom('https://evil.example/auth/callback?next=//evil.example', 'email')).toBe('/dashboard');
+    expect(nextFrom('https://getrampup.com/auth/callback?next=https://evil.example', 'email')).toBe('/dashboard');
   });
 });
