@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/supabase/user';
 import { todayIn } from '@/lib/dates';
 import { fmtDay, initials } from '@/lib/format';
 import { IconArrowLeft } from '@/components/icons';
@@ -12,9 +13,7 @@ export const dynamic = 'force-dynamic';
 export default async function OnboardingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect('/login');
 
   const { data: onb } = await supabase

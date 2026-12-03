@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/supabase/user';
 import { SeedButton, NewTemplate } from './actions';
 import { IconTemplate } from '@/components/icons';
 
@@ -12,9 +13,7 @@ type Tpl = { id: string; name: string; type: string; description: string | null 
 
 export default async function TemplatesPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect('/login');
 
   const { data: mem } = await supabase

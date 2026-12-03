@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
 import { PLANS, planFeatures } from '@/lib/plans';
 import { SITE } from '@/lib/site';
 import {
@@ -27,7 +26,8 @@ import {
 import SiteHeader from './site-header';
 import SiteFooter from './site-footer';
 
-export const dynamic = 'force-dynamic';
+// Static: served instantly from Vercel's CDN. Signed-in visitors are sent on from /login.
+export const dynamic = 'force-static';
 export const metadata: Metadata = {
   title: 'Rampup: onboarding for every new employee, contractor, client and vendor',
   description:
@@ -87,17 +87,8 @@ function Tick() {
   return <span className="tick"><IconCheck size={13} /></span>;
 }
 
-export default async function Home() {
-  let signedIn = false;
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    signedIn = Boolean(user);
-  } catch {
-    signedIn = false;
-  }
+export default function Home() {
+  const signedIn = false;
   const startHref = signedIn ? '/dashboard' : '/login?mode=signup';
 
   return (

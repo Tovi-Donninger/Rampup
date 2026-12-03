@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/supabase/user';
 import { normalizeRecords, parseAddress, senderFor } from '@/lib/email-settings';
 import { SenderForm, DomainSection } from './email-settings';
 
@@ -10,9 +11,7 @@ const DEFAULT_FROM = () => process.env.RESEND_FROM || 'Rampup <onboarding@resend
 
 export default async function EmailSettingsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect('/login');
 
   const { data: mem } = await supabase.from('members').select('company_id, role').eq('user_id', user.id).limit(1).maybeSingle();

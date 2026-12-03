@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/supabase/user';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { PLANS, getPlan, planFeatures } from '@/lib/plans';
 import { polarConfigured, polarMode, syncCompanyBilling } from '@/lib/polar';
@@ -15,9 +16,7 @@ function fmtDate(ts: string) {
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ checkout_id?: string }> }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect('/login');
   const { data: mem } = await supabase.from('members').select('company_id, role').eq('user_id', user.id).limit(1).maybeSingle();
   if (!mem) redirect('/dashboard');

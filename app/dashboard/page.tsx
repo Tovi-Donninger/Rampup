@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/supabase/user';
 import { todayIn } from '@/lib/dates';
 import { isMyTask, type MyTask } from '@/lib/my-tasks';
 import { fmtDay, initials, pct } from '@/lib/format';
@@ -21,9 +22,7 @@ type OnbRow = {
 
 export default async function Dashboard() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect('/login');
 
   const { data: mem, error } = await supabase

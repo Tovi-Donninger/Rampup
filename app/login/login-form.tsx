@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -24,6 +24,21 @@ export default function LoginForm() {
   );
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Already signed in (e.g. clicked "Sign in" on the home page): continue to the app.
+  useEffect(() => {
+    if (params.get('error')) return;
+    let cancelled = false;
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (!cancelled && data.session) window.location.replace(next);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [next, params]);
 
   function switchTo(m: Mode) {
     setMode(m);

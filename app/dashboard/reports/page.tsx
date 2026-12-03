@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/supabase/user';
 import { todayIn } from '@/lib/dates';
 import { fmtDay, initials } from '@/lib/format';
 import { buildReport, ownerLabel, type ReportOnboarding } from '@/lib/reports';
@@ -18,9 +19,7 @@ function Tile({ label, value, danger }: { label: string; value: string | number;
 
 export default async function ReportsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect('/login');
 
   const { data: mem } = await supabase.from('members').select('id, company_id, role').eq('user_id', user.id).limit(1).maybeSingle();

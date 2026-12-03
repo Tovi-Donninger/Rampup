@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/supabase/user';
 import Logo from '@/components/logo';
 import { roleLabel } from '@/lib/invites';
 import { SideNav, MobileNav } from './nav';
@@ -8,9 +9,7 @@ import SignOut from './sign-out';
 // Each page still checks sign-in itself; without a company yet, pages render without the shell.
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return <>{children}</>;
 
   const { data: mem } = await supabase

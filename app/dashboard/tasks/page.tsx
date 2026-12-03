@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser } from '@/lib/supabase/user';
 import { todayIn } from '@/lib/dates';
 import { isMyTask, groupByDue, type MyTask } from '@/lib/my-tasks';
 import TaskStatus from './task-status';
@@ -19,9 +20,7 @@ const TYPE_LABEL: Record<string, string> = {
 
 export default async function MyTasksPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect('/login');
 
   const { data: mem } = await supabase.from('members').select('id, company_id').eq('user_id', user.id).limit(1).maybeSingle();
