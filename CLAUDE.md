@@ -23,7 +23,7 @@ Portal (new person, no login): /portal/<token>. Tokens are 64 hex chars, stored 
 - Day 2: /dashboard/templates list, template editor (phases, tasks, types, owners, due offsets), 5 starter templates (employee, contractor, client, vendor, remote employee)
 - Day 3: start an onboarding from a template, onboarding task view, cancel/reopen; dates use the company timezone
 - Day 4: /dashboard/tasks ("My tasks" for managers, grouped overdue/today/upcoming), portal link on each active onboarding, /portal/<token> for the new person (checkbox, acknowledge, form answers; uploads not yet). Migrations saved in the repo.
-- Known gaps: file uploads (Supabase Storage) not built; the portal only works for outsiders once Vercel SSO protection is turned off.
+- Known gaps: file uploads (Supabase Storage) not built. The production URL is publicly reachable (portal tested signed-out); Vercel protection only affects preview URLs.
 
 ## Next steps (7-day plan)
 1. (done) Confirm the latest Vercel build passes.
