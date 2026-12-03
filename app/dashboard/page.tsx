@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import CreateCompany from './create-company';
+import SignOut from './sign-out';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,10 @@ export default async function Dashboard() {
   return (
     <main>
       <h1>Dashboard</h1>
-      <p className="sub">Signed in as {user.email}</p>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 24 }}>
+        <p className="sub" style={{ margin: 0 }}>Signed in as {user.email}</p>
+        <SignOut />
+      </div>
       {error && <p className="error">Could not load your companies. Refresh to try again.</p>}
       {rows.length === 0 && !error ? (
         <>
@@ -40,6 +44,7 @@ export default async function Dashboard() {
           <p><Link href="/dashboard/reports">Reports &rarr;</Link></p>
           <p><Link href="/dashboard/onboardings">Onboardings &rarr;</Link></p>
           <p><Link href="/dashboard/templates">Onboarding templates &rarr;</Link></p>
+          <p><Link href="/dashboard/team">Team &rarr;</Link></p>
           {rows.some((r) => r.role === 'admin') && <p><Link href="/dashboard/settings/email">Email settings &rarr;</Link></p>}
           <p><Link href="/dashboard/billing">Plan and billing &rarr;</Link></p>
         </div>
