@@ -40,6 +40,7 @@ export default async function Dashboard() {
           <p><Link href="/dashboard/reports">Reports &rarr;</Link></p>
           <p><Link href="/dashboard/onboardings">Onboardings &rarr;</Link></p>
           <p><Link href="/dashboard/templates">Onboarding templates &rarr;</Link></p>
+          {rows.some((r) => r.role === 'admin') && <p><Link href="/dashboard/settings/email">Email settings &rarr;</Link></p>}
         </div>
       )}
     </main>
