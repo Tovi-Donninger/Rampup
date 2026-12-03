@@ -12,4 +12,6 @@ export default withSentryConfig(nextConfig, {
   silent: !process.env.CI,
   sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
   telemetry: false,
+  // Without this, builds on Vercel generate app/sentry-tunnel/route.js, which fails the TypeScript check.
+  tunnelRoute: false,
 });
