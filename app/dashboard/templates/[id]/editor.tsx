@@ -126,7 +126,7 @@ export default function TemplateEditor({
         <>
           <input
             aria-label="Template name"
-            style={{ fontSize: '1.4rem', fontWeight: 600 }}
+            className="title-input"
             defaultValue={template.name}
             onBlur={(e) => e.target.value.trim() !== template.name && saveTemplate({ name: e.target.value })}
           />
@@ -148,7 +148,7 @@ export default function TemplateEditor({
           <p className="ok">Only admins can edit templates.</p>
         </>
       )}
-      <p className="ok">Type: {template.type}. Changes save automatically and never affect onboardings already in progress.</p>
+      <p className="alert info" style={{ marginTop: 12 }}>Changes save automatically and never affect onboardings already in progress. Type: {template.type}.</p>
       {error && <p className="error" role="alert">{error}</p>}
 
       {phases.map((p) => {

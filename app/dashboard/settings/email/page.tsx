@@ -21,7 +21,6 @@ export default async function EmailSettingsPage() {
   if (mem.role !== 'admin') {
     return (
       <main>
-        <Link className="back" href="/dashboard">&larr; Dashboard</Link>
         <h1>Email settings</h1>
         <p className="sub">Only admins can change email settings. Ask an admin in your company if something needs changing.</p>
       </main>
@@ -42,7 +41,6 @@ export default async function EmailSettingsPage() {
   if (coRes.error || !coRes.data) {
     return (
       <main>
-        <Link className="back" href="/dashboard">&larr; Dashboard</Link>
         <h1>Email settings</h1>
         <p className="error">Could not load your settings. Refresh to try again.</p>
       </main>
@@ -63,9 +61,12 @@ export default async function EmailSettingsPage() {
 
   return (
     <main className="wide">
-      <Link className="back" href="/dashboard">&larr; Dashboard</Link>
-      <h1>Email settings</h1>
-      <p className="sub">How reminder emails to your new people look. Emails to your own team always come from Rampup.</p>
+      <div className="page-head">
+        <div>
+          <h1>Email settings</h1>
+          <p>How reminder emails to your new people look. Emails to your own team always come from Rampup.</p>
+        </div>
+      </div>
 
       <div className="card">
         <strong>Right now, new people see:</strong>

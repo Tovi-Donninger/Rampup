@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { todayIn } from '@/lib/dates';
 import { isMyTask, groupByDue, type MyTask } from '@/lib/my-tasks';
 import TaskStatus from './task-status';
+import { fmtDay } from '@/lib/format';
+import { IconCheck } from '@/components/icons';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,42 +44,50 @@ export default async function MyTasksPage() {
 
   return (
     <main className="wide">
-      <Link href="/dashboard" className="back">&larr; Dashboard</Link>
-      <h1>My tasks</h1>
-      <p className="sub">Open tasks you are responsible for, across all active onboardings.</p>
-      {tasksRes.error && <p className="error">Could not load your tasks. Refresh to try again.</p>}
+      <div className="page-head">
+        <div>
+          <h1>My tasks</h1>
+          <p>Open tasks you are responsible for, across all active onboardings.</p>
+        </div>
+      </div>
+      {tasksRes.error && <p className="error" role="alert">Could not load your tasks. Refresh to try again.</p>}
       {!tasksRes.error && mine.length === 0 && (
-        <div className="card">
-          <p>Nothing to do right now. Tasks assigned to you, or to the manager of someone you onboard, show up here.</p>
+        <div className="list">
+          <div className="empty">
+            <div className="icon-wrap"><IconCheck size={22} /></div>
+            <h3>You&apos;re all caught up</h3>
+            <p>Tasks assigned to you, or to the manager of someone you onboard, show up here.</p>
+          </div>
         </div>
       )}
       {groups.map((g) =>
         g.tasks.length === 0 ? null : (
-          <section key={g.key} className="phase card">
-            <strong style={{ color: g.key === 'overdue' ? 'var(--danger)' : undefined }}>
-              {g.label} ({g.tasks.length})
-            </strong>
-            {g.tasks.map((t) => {
-              const onb = Array.isArray(t.onboardings) ? t.onboardings[0] : t.onboardings;
-              return (
-                <div key={t.id} className="task">
-                  <div className="row">
-                    <div style={{ flex: 1 }}>
-                      <strong>{t.title}</strong>
-                      <div className="ok" style={{ marginTop: 2 }}>
+          <section key={g.key}>
+            <div className="section-title" style={{ marginTop: 20 }}>
+              <h2 style={{ color: g.key === 'overdue' ? 'var(--danger)' : undefined }}>
+                {g.label} <span className={`badge ${g.key === 'overdue' ? 'red' : g.key === 'today' ? 'amber' : ''}`}>{g.tasks.length}</span>
+              </h2>
+            </div>
+            <div className="list">
+              {g.tasks.map((t) => {
+                const onb = Array.isArray(t.onboardings) ? t.onboardings[0] : t.onboardings;
+                return (
+                  <div key={t.id} className="list-row">
+                    <div className="main">
+                      <div className="title">{t.title}</div>
+                      <div className="meta-line">
                         <Link href={`/dashboard/onboardings/${onb.id}`}>{onb.person_name}</Link>
-                        {' - '}
-                        {TYPE_LABEL[t.task_type] ?? t.task_type}
-                        {t.due_date ? ` - due ${t.due_date}` : ''}
+                        <span>{TYPE_LABEL[t.task_type] ?? t.task_type}</span>
+                        {t.due_date && <span>Due {fmtDay(t.due_date, today)}</span>}
                       </div>
                     </div>
-                    <div style={{ width: 150 }}>
+                    <div style={{ width: 150, flexShrink: 0 }}>
                       <TaskStatus taskId={t.id} status={t.status} />
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </section>
         ),
       )}

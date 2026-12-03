@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { initials } from '@/lib/format';
 import { INVITE_ROLES, roleLabel } from '@/lib/invites';
 import { validateEmail } from '@/lib/validation';
 import { changeRole, inviteMember, removeMember, revokeInvite } from './actions';
@@ -97,9 +98,15 @@ export function MemberRow(props: { id: string; email: string; name: string | nul
   return (
     <div className="task">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-        <div>
-          <div>{props.name || props.email}{props.isMe && ' (you)'}</div>
-          {props.name && <small style={{ color: 'var(--muted)' }}>{props.email}</small>}
+        <div className="row" style={{ minWidth: 0 }}>
+          <div className="avatar">{initials(props.name || props.email)}</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600 }}>
+              {props.name || props.email}
+              {props.isMe && <span className="badge" style={{ marginLeft: 8 }}>You</span>}
+            </div>
+            {props.name && <small style={{ color: 'var(--muted)' }}>{props.email}</small>}
+          </div>
         </div>
         {props.canEdit ? (
           <div className="row">
@@ -131,7 +138,7 @@ export function MemberRow(props: { id: string; email: string; name: string | nul
             </button>
           </div>
         ) : (
-          <span style={{ color: 'var(--muted)' }}>{roleLabel(props.role)}</span>
+          <span className={`badge ${props.role === 'admin' ? 'teal' : props.role === 'manager' ? 'blue' : ''}`}>{roleLabel(props.role)}</span>
         )}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
@@ -146,8 +153,14 @@ export function InviteRow(props: { id: string; email: string; role: string; expi
   return (
     <div className="task">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-        <div>
-          {props.email} <small style={{ color: 'var(--muted)' }}>({props.role}{props.expired ? ', expired: invite again to send a new link' : ''})</small>
+        <div className="row" style={{ minWidth: 0 }}>
+          <div className="avatar" style={{ background: 'var(--bg-sunk)', color: 'var(--muted)' }}>{initials(props.email)}</div>
+          <div>
+            <div style={{ fontWeight: 600 }}>{props.email}</div>
+            <small style={{ color: 'var(--muted)' }}>
+              {props.role} · {props.expired ? <span style={{ color: 'var(--danger)' }}>expired: invite again to send a new link</span> : 'invite sent'}
+            </small>
+          </div>
         </div>
         <button
           type="button"

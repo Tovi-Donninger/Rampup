@@ -2,15 +2,16 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { todayIn } from '@/lib/dates';
+import { fmtDay, initials } from '@/lib/format';
 import { buildReport, ownerLabel, type ReportOnboarding } from '@/lib/reports';
 
 export const dynamic = 'force-dynamic';
 
 function Tile({ label, value, danger }: { label: string; value: string | number; danger?: boolean }) {
   return (
-    <div className="card" style={{ padding: 16 }}>
-      <div className="ok" style={{ marginTop: 0 }}>{label}</div>
-      <div style={{ fontSize: '1.6rem', fontWeight: 600, color: danger ? 'var(--danger)' : undefined }}>{value}</div>
+    <div className="stat">
+      <div className="label">{label}</div>
+      <div className={`value${danger ? ' danger' : ''}`}>{value}</div>
     </div>
   );
 }
@@ -46,12 +47,15 @@ export default async function ReportsPage() {
 
   return (
     <main className="wide">
-      <Link href="/dashboard" className="back">&larr; Dashboard</Link>
-      <h1>Reports</h1>
-      <p className="sub">How every active onboarding is going, as of today ({today}).</p>
-      {onbRes.error && <p className="error">Could not load the report. Refresh to try again.</p>}
+      <div className="page-head">
+        <div>
+          <h1>Reports</h1>
+          <p>How every active onboarding is going, as of today ({fmtDay(today, today)}).</p>
+        </div>
+      </div>
+      {onbRes.error && <p className="error" role="alert">Could not load the report. Refresh to try again.</p>}
 
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+      <div className="stats">
         <Tile label="Active onboardings" value={summary.active} />
         <Tile label="Average progress" value={`${summary.avgProgress}%`} />
         <Tile label="Overdue tasks" value={summary.overdueTasks} danger={summary.overdueTasks > 0} />
@@ -59,50 +63,52 @@ export default async function ReportsPage() {
         <Tile label="Completed in last 30 days" value={summary.completedLast30} />
       </div>
 
-      <section className="phase card">
-        <strong>Progress by person</strong>
-        {rows.length === 0 && <p className="ok">No active onboardings right now.</p>}
+      <div className="section-title"><h2>Progress by person</h2></div>
+      <div className="list">
+        {rows.length === 0 && <div className="empty" style={{ padding: 28 }}><p style={{ margin: 0 }}>No active onboardings right now.</p></div>}
         {rows.map((r) => (
-          <div key={r.id} className="task">
-            <div className="row" style={{ alignItems: 'flex-start' }}>
-              <div style={{ flex: 1 }}>
-                <Link href={`/dashboard/onboardings/${r.id}`}><strong>{r.person_name}</strong></Link>
-                <div className="ok" style={{ marginTop: 2 }}>
-                  {r.role_title ? `${r.role_title} - ` : ''}
-                  {r.template} - starts {r.start_date}
-                  {r.manager_member_id ? ` - manager: ${names[r.manager_member_id] ?? 'unknown'}` : ' - no manager set'}
-                </div>
-                <div className="ok" style={{ marginTop: 2 }}>
-                  {r.next ? `Next: ${r.next.title}${r.next.due_date ? ` (due ${r.next.due_date})` : ''}` : 'All tasks done'}
-                </div>
+          <Link key={r.id} href={`/dashboard/onboardings/${r.id}`} className="list-row" style={{ alignItems: 'flex-start' }}>
+            <div className="avatar">{initials(r.person_name)}</div>
+            <div className="main">
+              <div className="title">{r.person_name}</div>
+              <div className="meta">
+                {r.role_title ? `${r.role_title} · ` : ''}
+                {r.template} · starts {fmtDay(r.start_date, today)}
+                {r.manager_member_id ? ` · manager: ${names[r.manager_member_id] ?? 'unknown'}` : ' · no manager set'}
               </div>
-              <div style={{ width: 170, textAlign: 'right' }}>
-                <div>{r.done} of {r.total} ({r.pct}%)</div>
-                <div style={{ height: 6, background: 'var(--border)', borderRadius: 3, marginTop: 4 }}>
-                  <div style={{ width: `${r.pct}%`, height: 6, background: 'var(--accent)', borderRadius: 3 }} />
-                </div>
-                {r.overdue.length > 0 && <div style={{ color: 'var(--danger)', fontSize: '.875rem', marginTop: 4 }}>{r.overdue.length} overdue</div>}
+              <div className="meta">
+                {r.next ? `Next: ${r.next.title}${r.next.due_date ? ` (due ${fmtDay(r.next.due_date, today)})` : ''}` : 'All tasks done'}
               </div>
             </div>
-          </div>
+            <div className="side">
+              <div className="meta" style={{ marginBottom: 6 }}>
+                {r.done} of {r.total} · {r.pct}%
+                {r.overdue.length > 0 && <span className="badge red" style={{ marginLeft: 8 }}>{r.overdue.length} overdue</span>}
+              </div>
+              <div className="progress sm"><span style={{ width: `${r.pct}%` }} /></div>
+            </div>
+          </Link>
         ))}
-      </section>
+      </div>
 
-      <section className="phase card">
-        <strong>Overdue tasks</strong>
-        {overdueRows.length === 0 && <p className="ok">Nothing is overdue.</p>}
+      <div className="section-title"><h2>Overdue tasks</h2></div>
+      <div className="list">
+        {overdueRows.length === 0 && <div className="empty" style={{ padding: 28 }}><p style={{ margin: 0 }}>Nothing is overdue.</p></div>}
         {overdueRows.flatMap((r) =>
           r.overdue.map((t) => (
-            <div key={t.id} className="task">
-              <strong>{t.title}</strong>
-              <div className="ok" style={{ marginTop: 2 }}>
-                <Link href={`/dashboard/onboardings/${r.id}`}>{r.person_name}</Link> - was due {t.due_date} - waiting on{' '}
-                {ownerLabel(t, r, names)}
+            <div key={t.id} className="list-row">
+              <div className="main">
+                <div className="title">{t.title}</div>
+                <div className="meta-line">
+                  <Link href={`/dashboard/onboardings/${r.id}`}>{r.person_name}</Link>
+                  <span>Waiting on {ownerLabel(t, r, names)}</span>
+                </div>
               </div>
+              <span className="badge red">Due {fmtDay(t.due_date, today)}</span>
             </div>
           )),
         )}
-      </section>
+      </div>
     </main>
   );
 }

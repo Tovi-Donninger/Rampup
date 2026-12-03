@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { validatePassword } from '@/lib/validation';
+import Logo from '@/components/logo';
 
 export default function ResetPasswordPage() {
   const [ready, setReady] = useState<'checking' | 'yes' | 'no'>('checking');
@@ -43,13 +44,14 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main>
+    <main className="auth">
+      <div className="logo-wrap"><Logo /></div>
       <h1>Choose a new password</h1>
       {ready === 'checking' && <p className="sub">One moment...</p>}
       {ready === 'no' && (
         <>
           <p className="sub">This reset link has expired or was already used.</p>
-          <p><Link href="/login">Request a new link from the sign-in page &rarr;</Link></p>
+          <p style={{ textAlign: 'center' }}><Link href="/login" className="btn">Request a new link</Link></p>
         </>
       )}
       {ready === 'yes' && !done && (
@@ -66,7 +68,7 @@ export default function ResetPasswordPage() {
       {done && (
         <div className="card">
           <p style={{ marginTop: 0 }}>Your password has been changed.</p>
-          <Link href="/dashboard">Go to your dashboard &rarr;</Link>
+          <Link href="/dashboard" className="btn block">Go to your dashboard</Link>
         </div>
       )}
     </main>

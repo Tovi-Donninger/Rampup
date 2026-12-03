@@ -32,7 +32,6 @@ export default async function TeamPage() {
   if (membersRes.error) {
     return (
       <main className="wide">
-        <Link className="back" href="/dashboard">&larr; Dashboard</Link>
         <h1>Team</h1>
         <p className="error">Could not load your team. Refresh to try again.</p>
       </main>
@@ -44,14 +43,15 @@ export default async function TeamPage() {
 
   return (
     <main className="wide">
-      <Link className="back" href="/dashboard">&larr; Dashboard</Link>
-      <h1>Team</h1>
-      <p className="sub">
-        Everyone in your company who uses Rampup. New people you are onboarding don&apos;t need an account: they use their portal link.
-      </p>
+      <div className="page-head">
+        <div>
+          <h1>Team</h1>
+          <p>Everyone in your company who uses Rampup. New people you are onboarding don&apos;t need an account: they use their portal link.</p>
+        </div>
+      </div>
 
       {isAdmin && (
-        <div className="card">
+        <div className="card" style={{ maxWidth: 560 }}>
           <strong>Invite a colleague</strong>
           <InviteForm />
         </div>

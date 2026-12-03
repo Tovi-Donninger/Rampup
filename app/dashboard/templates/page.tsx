@@ -2,8 +2,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { SeedButton, NewTemplate } from './actions';
+import { IconTemplate } from '@/components/icons';
 
 export const dynamic = 'force-dynamic';
+
+const TYPE_LABEL: Record<string, string> = { employee: 'Employee', contractor: 'Contractor', client: 'Client', vendor: 'Vendor', custom: 'Custom' };
 
 type Tpl = { id: string; name: string; type: string; description: string | null };
 
@@ -34,21 +37,33 @@ export default async function TemplatesPage() {
 
   return (
     <main className="wide">
-      <Link href="/dashboard" className="back">&larr; Dashboard</Link>
-      <h1>Onboarding templates</h1>
-      <p className="sub">A template is a reusable checklist. Start an onboarding from one for each new person.</p>
-      {error && <p className="error">Could not load templates. Refresh to try again.</p>}
+      <div className="page-head">
+        <div>
+          <h1>Templates</h1>
+          <p>A template is a reusable onboarding plan. Start an onboarding from one for each new person.</p>
+        </div>
+      </div>
+      {error && <p className="error" role="alert">Could not load templates. Refresh to try again.</p>}
       {templates.length === 0 && !error && (
-        <div className="card">
-          <p>You have no templates yet.</p>
-          {isAdmin ? <SeedButton companyId={mem.company_id} /> : <p className="ok">Ask an admin to add templates.</p>}
+        <div className="list">
+          <div className="empty">
+            <div className="icon-wrap"><IconTemplate size={22} /></div>
+            <h3>No templates yet</h3>
+            <p>Start with five ready-made plans for employees, contractors, clients, vendors and remote staff, then adjust them.</p>
+            {isAdmin ? <SeedButton companyId={mem.company_id} /> : <p className="ok">Ask an admin to add templates.</p>}
+          </div>
         </div>
       )}
       {templates.length > 0 && (
-        <div className="card">
+        <div className="tpl-grid">
           {templates.map((t) => (
-            <Link key={t.id} href={`/dashboard/templates/${t.id}`} className="tpl">
-              <strong>{t.name}</strong> <small>{t.type}{t.description ? ` - ${t.description}` : ''}</small>
+            <Link key={t.id} href={`/dashboard/templates/${t.id}`} className="tpl-card">
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <div className="ic"><IconTemplate size={18} /></div>
+                <span className="badge teal">{TYPE_LABEL[t.type] ?? t.type}</span>
+              </div>
+              <div className="title">{t.name}</div>
+              {t.description && <div className="meta">{t.description}</div>}
             </Link>
           ))}
         </div>

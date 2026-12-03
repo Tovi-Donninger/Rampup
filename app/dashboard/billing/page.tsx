@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { PLANS, formatPrice, getPlan, planFeatures } from '@/lib/plans';
+import { PLANS, getPlan, planFeatures } from '@/lib/plans';
 import { polarConfigured, polarMode, syncCompanyBilling } from '@/lib/polar';
 import { ChoosePlan, ManageBilling } from './billing-buttons';
+import { IconCheck } from '@/components/icons';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (usageRes.error || !usage) {
     return (
       <main>
-        <Link className="back" href="/dashboard">&larr; Dashboard</Link>
         <h1>Billing</h1>
         <p className="error">Could not load your plan. Refresh to try again.</p>
       </main>
@@ -55,24 +55,41 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="wide">
-      <Link className="back" href="/dashboard">&larr; Dashboard</Link>
-      <h1>Billing</h1>
-      <p className="sub">Your plan and what it includes. Prices in US dollars; payments are handled by Polar.</p>
+      <div className="page-head">
+        <div>
+          <h1>Plan &amp; billing</h1>
+          <p>Your plan and what it includes. Prices in US dollars; payments are handled by Polar.</p>
+        </div>
+      </div>
       {polarMode() === 'sandbox' && configured && (
-        <p className="ok">Test mode: no real money is charged. Use card 4242 4242 4242 4242, any future date and any CVC.</p>
+        <p className="alert warn">Test mode: no real money is charged. Use card 4242 4242 4242 4242, any future date and any CVC.</p>
       )}
       {syncNote && <p className="ok" role="status">{syncNote}</p>}
 
       <div className="card">
-        <strong>Current plan: {current.name}</strong>
-        <p style={{ margin: '8px 0 0' }}>
-          Active onboardings: {usage.active_count} of {usage.active_limit ?? 'unlimited'}
-          {usage.active_limit !== null && usage.active_count >= usage.active_limit && (
-            <span className="error"> &middot; limit reached</span>
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div>
+            <span className="muted" style={{ fontSize: '.85rem', fontWeight: 600 }}>Current plan</span>
+            <div style={{ fontSize: '1.5rem', fontWeight: 750 }}>{current.name}</div>
+          </div>
+          {bill?.status === 'past_due' ? <span className="badge red">Payment failed</span> : <span className="badge teal">{hasPaid ? 'Paid' : 'Free'}</span>}
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <div className="row" style={{ justifyContent: 'space-between', fontSize: '.875rem' }}>
+            <span>Active onboardings</span>
+            <span>
+              <strong>{usage.active_count}</strong> of {usage.active_limit ?? 'unlimited'}
+              {usage.active_limit !== null && usage.active_count >= usage.active_limit && <span className="badge red" style={{ marginLeft: 8 }}>Limit reached</span>}
+            </span>
+          </div>
+          {usage.active_limit !== null && (
+            <div className="progress sm" style={{ marginTop: 6 }}>
+              <span style={{ width: `${Math.min(100, Math.round((usage.active_count / Math.max(1, usage.active_limit)) * 100))}%` }} />
+            </div>
           )}
-        </p>
+        </div>
         {bill?.status === 'past_due' && (
-          <p className="error">Your last payment failed. Please update your card in Manage billing to keep your plan.</p>
+          <p className="error" role="alert">Your last payment failed. Please update your card in Manage billing to keep your plan.</p>
         )}
         {hasPaid && bill?.current_period_end && (
           <p className="ok">
@@ -82,24 +99,26 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         {isAdmin && hasPaid && configured && <ManageBilling />}
       </div>
 
-      {!configured && <p className="ok" style={{ marginTop: 16 }}>Paid plans aren&apos;t available to buy yet.</p>}
+      {!configured && <p className="alert info" style={{ marginTop: 16 }}>Paid plans aren&apos;t available to buy yet.</p>}
       {!isAdmin && <p className="ok" style={{ marginTop: 16 }}>Only admins can change the plan.</p>}
 
-      <div className="grid" style={{ marginTop: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))' }}>
+      <div className="section-title"><h2>Plans</h2><span className="muted" style={{ fontSize: '.85rem' }}>One flat price per company. Unlimited team members.</span></div>
+      <div className="pricing">
         {PLANS.map((p) => (
-          <div key={p.id} className="card" style={{ padding: 16, borderColor: p.id === current.id ? 'var(--accent)' : undefined }}>
-            <strong>{p.name}</strong>
-            <div style={{ fontSize: '1.3rem', fontWeight: 600, margin: '4px 0' }}>{formatPrice(p.priceCents)}</div>
-            <p className="ok" style={{ marginTop: 0 }}>{p.blurb}</p>
-            <ul style={{ fontSize: '.85rem', margin: '8px 0' }}>
-              {planFeatures(p).map((f) => <li key={f}>{f}</li>)}
+          <div key={p.id} className={`plan${p.id === current.id ? ' featured' : ''}`}>
+            {p.id === current.id && <span className="tag">Your plan</span>}
+            <h3>{p.name}</h3>
+            <div className="price" style={{ fontSize: '1.8rem' }}>
+              {p.priceCents === 0 ? '$0' : `$${p.priceCents / 100}`}<small> /month</small>
+            </div>
+            <p className="blurb">{p.blurb}</p>
+            <ul>
+              {planFeatures(p).map((f) => <li key={f}><IconCheck size={15} />{f}</li>)}
             </ul>
-            {p.id === current.id ? (
-              <p className="ok"><strong>Your plan</strong></p>
-            ) : isAdmin && configured && p.id !== 'free' && !hasPaid ? (
+            {p.id === current.id ? null : isAdmin && configured && p.id !== 'free' && !hasPaid ? (
               <ChoosePlan planId={p.id} label={`Choose ${p.name}`} />
             ) : isAdmin && configured && hasPaid ? (
-              <p className="ok">Switch or cancel in Manage billing.</p>
+              <p className="ok" style={{ margin: 0 }}>Switch or cancel in Manage billing.</p>
             ) : null}
           </div>
         ))}

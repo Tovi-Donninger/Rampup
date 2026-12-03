@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { IconArrowLeft } from '@/components/icons';
 import TemplateEditor, { type Phase, type Task } from './editor';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ id: s
 
   return (
     <main className="wide">
-      <Link href="/dashboard/templates" className="back">&larr; All templates</Link>
+      <Link href="/dashboard/templates" className="back"><IconArrowLeft size={14} /> All templates</Link>
       <TemplateEditor
         template={{ id: tpl.id, company_id: tpl.company_id, name: tpl.name, type: tpl.type, description: tpl.description }}
         phases={(phasesRes.data ?? []) as Phase[]}

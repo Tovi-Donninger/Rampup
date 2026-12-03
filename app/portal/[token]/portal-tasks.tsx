@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { fmtDay } from '@/lib/format';
+import { IconCheck } from '@/components/icons';
 
 export type PortalTask = {
   id: string;
@@ -56,8 +58,8 @@ export default function PortalTasks({ token, tasks, today }: { token: string; ta
 
   if (tasks.length === 0) {
     return (
-      <div className="card" style={{ marginTop: 16 }}>
-        <p>There is nothing for you to do yet. We will be in touch.</p>
+      <div className="card">
+        <p style={{ margin: 0 }}>There is nothing for you to do yet. We will be in touch.</p>
       </div>
     );
   }
@@ -71,7 +73,12 @@ export default function PortalTasks({ token, tasks, today }: { token: string; ta
     <>
       {phases.map((ph) => (
         <section key={ph} className="phase card">
-          <strong>{ph}</strong>
+          <div className="phase-head" style={{ justifyContent: 'space-between' }}>
+            <strong>{ph}</strong>
+            <span className="muted" style={{ fontSize: '.8rem' }}>
+              {tasks.filter((t) => t.phase_name === ph && t.status === 'done').length} of {tasks.filter((t) => t.phase_name === ph).length} done
+            </span>
+          </div>
           {tasks
             .filter((t) => t.phase_name === ph)
             .map((t) => {
@@ -80,17 +87,19 @@ export default function PortalTasks({ token, tasks, today }: { token: string; ta
               const canAct = t.task_type in ACTION;
               const busy = busyId === t.id;
               return (
-                <div key={t.id} className="task">
-                  <strong style={{ textDecoration: isDone ? 'line-through' : 'none' }}>
-                    {isDone ? '✓ ' : ''}
+                <div key={t.id} className="task portal-task">
+                  <div className={`check${isDone ? ' done' : ''}`} aria-hidden="true">{isDone && <IconCheck size={14} />}</div>
+                  <div className="body">
+                  <div style={{ fontWeight: 600, textDecoration: isDone ? 'line-through' : 'none', color: isDone ? 'var(--muted)' : undefined }}>
                     {t.title}
-                  </strong>
-                  <div className="ok" style={{ marginTop: 2 }}>
-                    {t.due_date ? `Due ${t.due_date}` : 'No due date'}
-                    {t.required ? '' : ' - optional'}
-                    {overdue && <span style={{ color: 'var(--danger)' }}> - overdue</span>}
+                    {isDone && <span className="sr-only"> (done)</span>}
                   </div>
-                  {t.instructions && <p style={{ margin: '6px 0 0' }}>{t.instructions}</p>}
+                  <div className="meta-line">
+                    <span>{t.due_date ? `Due ${fmtDay(t.due_date, today)}` : 'No due date'}</span>
+                    {!t.required && <span>Optional</span>}
+                    {overdue && <span className="badge red">Overdue</span>}
+                  </div>
+                  {t.instructions && <p className="task-note" style={{ margin: '6px 0 0' }}>{t.instructions}</p>}
 
                   {t.task_type === 'form' && (
                     <>
@@ -108,7 +117,7 @@ export default function PortalTasks({ token, tasks, today }: { token: string; ta
 
                   {canAct ? (
                     isDone ? (
-                      <button type="button" className="btn secondary" style={{ marginTop: 10 }} disabled={busy} onClick={() => setDone(t, false)}>
+                      <button type="button" className="btn secondary" disabled={busy} onClick={() => setDone(t, false)}>
                         {busy ? 'Saving...' : t.task_type === 'form' ? 'Edit answer' : 'Undo'}
                       </button>
                     ) : (
@@ -126,6 +135,7 @@ export default function PortalTasks({ token, tasks, today }: { token: string; ta
                     </p>
                   )}
                   {errors[t.id] && <p className="error" role="alert">{errors[t.id]}</p>}
+                  </div>
                 </div>
               );
             })}

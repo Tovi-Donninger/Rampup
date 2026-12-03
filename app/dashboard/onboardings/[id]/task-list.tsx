@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { fmtDay, onboardingBadge, taskBadge } from '@/lib/format';
 
 export type OnbTask = {
   id: string;
@@ -39,12 +40,14 @@ export default function TaskList({
   tasks,
   canManage,
   today,
+  side,
 }: {
   onboardingId: string;
   onboardingStatus: string;
   tasks: OnbTask[];
   canManage: boolean;
   today: string;
+  side?: React.ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -94,72 +97,91 @@ export default function TaskList({
   }
 
 
-  return (
-    <div>
-      <div className="card">
-        <strong>{done} of {tasks.length} tasks done ({pct}%)</strong>
-        <div style={{ height: 8, background: 'var(--border)', borderRadius: 4, marginTop: 8 }}>
-          <div style={{ width: `${pct}%`, height: 8, background: 'var(--accent)', borderRadius: 4 }} />
-        </div>
-        <p className="ok">Status: {onboardingStatus}</p>
-        {!isActive && (
-          <p className="ok">
-            This onboarding is {onboardingStatus}, so its tasks can't be changed. Reopen it to continue.
-          </p>
-        )}
-        {canManage && isActive && (
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            <button type="button" className="btn" disabled={busy} onClick={() => setOnboardingStatus('completed')}>Mark complete</button>
-            <button type="button" className="btn danger" disabled={busy} onClick={() => setOnboardingStatus('cancelled')}>Cancel onboarding</button>
-          </div>
-        )}
-        {canManage && !isActive && (
-          <button type="button" className="btn secondary" disabled={busy} onClick={() => setOnboardingStatus('active')}>Reopen</button>
-        )}
-      </div>
-      {error && <p className="error" role="alert">{error}</p>}
+  const badge = onboardingBadge(onboardingStatus);
 
-      {phases.map((ph) => (
-        <section key={ph} className="phase card">
-          <strong>{ph}</strong>
-          {tasks
-            .filter((t) => t.phase_name === ph)
-            .map((t) => {
-              const overdue = isActive && t.status !== 'done' && t.due_date !== null && t.due_date < today;
-              return (
-                <div key={t.id} className="task">
-                  <div className="row">
-                    <div style={{ flex: 1 }}>
-                      <strong style={{ textDecoration: t.status === 'done' ? 'line-through' : 'none' }}>{t.title}</strong>
-                      <div className="ok" style={{ marginTop: 2 }}>
-                        {TYPE_LABEL[t.task_type] ?? t.task_type} - {OWNER_LABEL[t.owner_type] ?? t.owner_type}
-                        {t.due_date ? ` - due ${t.due_date}` : ''}
-                        {t.required ? '' : ' - optional'}
-                        {overdue && <span style={{ color: 'var(--danger)' }}> - overdue</span>}
-                      </div>
-                      {t.instructions && <div className="ok">{t.instructions}</div>}
-                      {t.response?.answer && (
-                        <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>
-                          <span className="ok">Their answer: </span>
-                          {t.response.answer}
+  return (
+    <div className="detail-grid">
+      <div className="detail-main">
+        {error && <p className="error" role="alert">{error}</p>}
+        {phases.length === 0 && (
+          <div className="list"><div className="empty"><p style={{ margin: 0 }}>This onboarding has no tasks.</p></div></div>
+        )}
+        {phases.map((ph, i) => {
+          const list = tasks.filter((t) => t.phase_name === ph);
+          const phDone = list.filter((t) => t.status === 'done').length;
+          return (
+            <section key={ph} className="phase card" style={i === 0 ? { marginTop: 0 } : undefined}>
+              <div className="phase-head" style={{ justifyContent: 'space-between' }}>
+                <strong>{ph}</strong>
+                <span className="muted" style={{ fontSize: '.8rem' }}>{phDone} of {list.length} done</span>
+              </div>
+              {list.map((t) => {
+                const overdue = isActive && t.status !== 'done' && t.due_date !== null && t.due_date < today;
+                const tb = taskBadge(t.status);
+                return (
+                  <div key={t.id} className="task">
+                    <div className="row" style={{ alignItems: 'flex-start' }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 600, textDecoration: t.status === 'done' ? 'line-through' : 'none', color: t.status === 'done' ? 'var(--muted)' : undefined }}>
+                          {t.title}
                         </div>
-                      )}
-                    </div>
-                    <div style={{ width: 150 }}>
-                      {canManage && isActive ? (
-                        <select aria-label="Status" value={t.status} disabled={busy} onChange={(e) => setStatus(t, e.target.value)}>
-                          {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                        </select>
-                      ) : (
-                        <span className="ok">{STATUSES.find(([v]) => v === t.status)?.[1]}</span>
-                      )}
+                        <div className="meta-line">
+                          <span>{TYPE_LABEL[t.task_type] ?? t.task_type}</span>
+                          <span>{OWNER_LABEL[t.owner_type] ?? t.owner_type}</span>
+                          {t.due_date && <span>Due {fmtDay(t.due_date, today)}</span>}
+                          {!t.required && <span>Optional</span>}
+                          {overdue && <span className="badge red">Overdue</span>}
+                        </div>
+                        {t.instructions && <div className="task-note">{t.instructions}</div>}
+                        {t.response?.answer && (
+                          <div className="answer">
+                            <div className="muted" style={{ fontSize: '.75rem', fontWeight: 600 }}>THEIR ANSWER</div>
+                            {t.response.answer}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ width: 140, flexShrink: 0, textAlign: 'right' }}>
+                        {canManage && isActive ? (
+                          <select aria-label={`Status of ${t.title}`} value={t.status} disabled={busy} onChange={(e) => setStatus(t, e.target.value)}>
+                            {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                          </select>
+                        ) : (
+                          <span className={`badge ${tb.cls}`}>{tb.label}</span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-        </section>
-      ))}
+                );
+              })}
+            </section>
+          );
+        })}
+      </div>
+
+      <aside className="detail-side">
+        <div className="card">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="muted" style={{ fontSize: '.85rem', fontWeight: 600 }}>Progress</span>
+            <span className={`badge ${badge.cls}`}>{badge.label}</span>
+          </div>
+          <div style={{ fontSize: '2rem', fontWeight: 750, letterSpacing: '-0.02em', margin: '6px 0 8px' }}>{pct}%</div>
+          <div className="progress"><span style={{ width: `${pct}%` }} /></div>
+          <p className="ok" style={{ marginTop: 8 }}>{done} of {tasks.length} tasks done</p>
+          {!isActive && (
+            <p className="ok">This onboarding is {badge.label.toLowerCase()}, so its tasks can&apos;t be changed.{canManage ? ' Reopen it to continue.' : ''}</p>
+          )}
+          {canManage && isActive && (
+            <div className="row" style={{ flexWrap: 'wrap', marginTop: 14 }}>
+              <button type="button" className="btn" disabled={busy} onClick={() => setOnboardingStatus('completed')}>Mark complete</button>
+              <button type="button" className="btn danger" disabled={busy} onClick={() => setOnboardingStatus('cancelled')}>Cancel</button>
+            </div>
+          )}
+          {canManage && !isActive && (
+            <button type="button" className="btn secondary" style={{ marginTop: 14 }} disabled={busy} onClick={() => setOnboardingStatus('active')}>Reopen</button>
+          )}
+        </div>
+        {side}
+      </aside>
     </div>
   );
 }

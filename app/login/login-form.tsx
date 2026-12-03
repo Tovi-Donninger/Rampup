@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { validateEmail, validatePassword } from '@/lib/validation';
 import { safeNext } from '@/lib/site';
+import Logo from '@/components/logo';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
@@ -75,12 +76,13 @@ export default function LoginForm() {
     }
   }
 
-  const title = mode === 'signin' ? 'Sign in to your account' : mode === 'signup' ? 'Create your account' : 'Reset your password';
+  const title = mode === 'signin' ? 'Sign in to Rampup' : mode === 'signup' ? 'Create your account' : 'Reset your password';
 
   return (
-    <main>
-      <h1><Link href="/" style={{ color: 'inherit', textDecoration: 'none' }}>Rampup</Link></h1>
-      <p className="sub">{title}</p>
+    <main className="auth">
+      <div className="logo-wrap"><Logo /></div>
+      <h1>{title}</h1>
+      <p className="sub">{mode === 'signup' ? 'Free for up to 2 onboardings at a time. No card needed.' : mode === 'forgot' ? "We'll email you a link to choose a new one." : 'Welcome back.'}</p>
       <form className="card" onSubmit={onSubmit} noValidate>
         <label htmlFor="email">Email</label>
         <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -109,7 +111,7 @@ export default function LoginForm() {
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="ok" role="status">{info}</p>}
         {mode === 'signup' && (
-          <p className="ok">
+          <p className="ok" style={{ textAlign: 'center' }}>
             By creating an account you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
           </p>
         )}

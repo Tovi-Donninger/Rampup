@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { todayIn } from '@/lib/dates';
+import { fmtDay, initials } from '@/lib/format';
+import { IconArrowLeft } from '@/components/icons';
 import TaskList, { type OnbTask } from './task-list';
 import PortalLink from './portal-link';
 
@@ -38,20 +40,25 @@ export default async function OnboardingPage({ params }: { params: Promise<{ id:
 
   return (
     <main className="wide">
-      <Link href="/dashboard/onboardings" className="back">&larr; Onboardings</Link>
-      <h1>{onb.person_name}</h1>
-      <p className="sub">
-        {onb.role_title ? `${onb.role_title} - ` : ''}
-        {onb.person_email} - {tpl?.name ?? 'Template removed'} - starts {onb.start_date}
-      </p>
+      <Link href="/dashboard/onboardings" className="back"><IconArrowLeft size={14} /> Onboardings</Link>
+      <div className="page-head" style={{ alignItems: 'center', justifyContent: 'flex-start' }}>
+        <div className="avatar" style={{ width: 52, height: 52, fontSize: '1.05rem' }}>{initials(onb.person_name)}</div>
+        <div>
+          <h1>{onb.person_name}</h1>
+          <p>
+            {onb.role_title ? `${onb.role_title} · ` : ''}
+            {onb.person_email} · {tpl?.name ?? 'Template removed'} · {onb.start_date > today ? 'starts' : 'started'} {fmtDay(onb.start_date, today)}
+          </p>
+        </div>
+      </div>
       <TaskList
         onboardingId={onb.id}
         onboardingStatus={onb.status}
         tasks={(tasksRes.data ?? []) as OnbTask[]}
         canManage={canManage}
         today={today}
+        side={canManage && onb.status === 'active' ? <PortalLink onboardingId={onb.id} personName={onb.person_name} /> : null}
       />
-      {canManage && onb.status === 'active' && <PortalLink onboardingId={onb.id} personName={onb.person_name} />}
     </main>
   );
 }

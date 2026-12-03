@@ -95,7 +95,7 @@ export default function PortalLink({ onboardingId, personName }: { onboardingId:
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <strong>Portal link for {personName}</strong>
+      <strong>Portal link for {personName.split(' ')[0]}</strong>
       <p className="ok" style={{ marginTop: 4 }}>
         A private page where they see and complete their own tasks, on any phone or computer, without an account.
       </p>
@@ -114,7 +114,7 @@ export default function PortalLink({ onboardingId, personName }: { onboardingId:
           {status.last_used_at ? ` Last opened ${fmt(status.last_used_at)}.` : ' Not opened yet.'}
         </p>
       )}
-      <div className="row" style={{ marginTop: 12 }}>
+      <div className="row" style={{ marginTop: 12, flexWrap: 'wrap' }}>
         <button type="button" className="btn" disabled={busy} onClick={create}>
           {status ? 'Create a new link' : 'Create portal link'}
         </button>

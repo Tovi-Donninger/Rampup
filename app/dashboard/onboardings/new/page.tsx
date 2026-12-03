@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { IconArrowLeft } from '@/components/icons';
 import { todayIn } from '@/lib/dates';
 import StartForm from './form';
 
@@ -30,9 +31,13 @@ export default async function NewOnboardingPage() {
 
   return (
     <main>
-      <Link href="/dashboard/onboardings" className="back">&larr; Onboardings</Link>
-      <h1>Start an onboarding</h1>
-      <p className="sub">The template's tasks are copied for this person with real due dates.</p>
+      <Link href="/dashboard/onboardings" className="back"><IconArrowLeft size={14} /> Onboardings</Link>
+      <div className="page-head">
+        <div>
+          <h1>Start an onboarding</h1>
+          <p>The template's tasks are copied for this person with real due dates.</p>
+        </div>
+      </div>
       {templates.length === 0 ? (
         <div className="card">
           <p>You need a template first.</p>

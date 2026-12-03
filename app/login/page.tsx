@@ -5,7 +5,7 @@ export const metadata = { title: 'Sign in | Rampup' };
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<main><h1>Rampup</h1></main>}>
+    <Suspense fallback={<main className="auth" />}>
       <LoginForm />
     </Suspense>
   );

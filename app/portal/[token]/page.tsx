@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { todayIn } from '@/lib/dates';
+import { fmtDay } from '@/lib/format';
 import PortalTasks, { type PortalTask } from './portal-tasks';
 
 export const dynamic = 'force-dynamic';
@@ -36,10 +37,10 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
 
   if (!data) {
     return (
-      <main>
+      <main className="auth">
         <h1>Link not available</h1>
         <div className="card">
-          <p>{message}</p>
+          <p style={{ margin: 0 }}>{message}</p>
         </div>
       </main>
     );
@@ -48,21 +49,29 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
   const done = data.tasks.filter((t) => t.status === 'done').length;
   const pct = data.tasks.length ? Math.round((done / data.tasks.length) * 100) : 0;
 
+  const first = data.person_name.split(' ')[0];
+  const remaining = data.tasks.length - done;
+
   return (
-    <main>
-      <p className="ok" style={{ marginTop: 0 }}>{data.company_name}</p>
-      <h1>Welcome, {data.person_name.split(' ')[0]}</h1>
-      <p className="sub">
-        {data.role_title ? `${data.role_title} - ` : ''}starting {data.start_date}. Here is what we need from you.
-      </p>
-      <div className="card">
-        <strong>{done} of {data.tasks.length} done ({pct}%)</strong>
-        <div style={{ height: 8, background: 'var(--border)', borderRadius: 4, marginTop: 8 }}>
-          <div style={{ width: `${pct}%`, height: 8, background: 'var(--accent)', borderRadius: 4 }} />
-        </div>
-      </div>
+    <main className="portal">
+      <header className="portal-hero">
+        <div className="company">{data.company_name}</div>
+        <h1>Welcome, {first}!</h1>
+        <p>
+          {data.role_title ? `${data.role_title} · ` : ''}starting {fmtDay(data.start_date)}.{' '}
+          {data.tasks.length === 0 ? '' : remaining === 0 ? "You're all done. Thank you!" : 'Here is what we need from you.'}
+        </p>
+        {data.tasks.length > 0 && (
+          <>
+            <div className="progress"><span style={{ width: `${pct}%` }} /></div>
+            <div className="count">{done} of {data.tasks.length} done · {pct}%</div>
+          </>
+        )}
+      </header>
       <PortalTasks token={token} tasks={data.tasks} today={todayIn(data.company_timezone)} />
-      <p className="ok" style={{ textAlign: 'center', marginTop: 32 }}>Keep this link private: anyone who has it can see this page.</p>
+      <p className="ok" style={{ textAlign: 'center', marginTop: 32 }}>
+        Keep this link private: anyone who has it can see this page. Powered by Rampup.
+      </p>
     </main>
   );
 }
