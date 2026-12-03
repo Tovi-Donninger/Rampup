@@ -109,16 +109,34 @@ export function SenderForm({ companyName, senderName, replyTo }: { companyName: 
 
 type DomainInfo = { domain: string; status: string; records: DnsRecord[]; localPart: string; checkedAt: string | null };
 
-export function DomainSection({ companyName, configured, domain }: { companyName: string; configured: boolean; domain: DomainInfo | null }) {
+export function DomainSection({
+  companyName,
+  configured,
+  planAllows,
+  domain,
+}: {
+  companyName: string;
+  configured: boolean;
+  planAllows: boolean;
+  domain: DomainInfo | null;
+}) {
   // Adding or removing swaps this section's content, so the confirmation lives here to survive the swap.
   const [notice, setNotice] = useState<string | null>(null);
   return (
     <>
       {notice && <p className="ok" role="status">{notice}</p>}
+      {!planAllows && (
+        <p className="ok">
+          {domain
+            ? 'Your current plan does not include your own domain, so emails go out from Rampup for now. '
+            : 'Sending from your own domain is included in the Team and Business plans. '}
+          <a href="/dashboard/billing">See plans</a>
+        </p>
+      )}
       {domain ? (
         <DomainDetails companyName={companyName} d={domain} onSwap={setNotice} />
       ) : (
-        <AddDomain configured={configured} onSwap={setNotice} />
+        <AddDomain configured={configured && planAllows} onSwap={setNotice} />
       )}
     </>
   );
@@ -143,7 +161,7 @@ function AddDomain({ configured, onSwap }: { configured: boolean; onSwap: (m: st
         give you a few DNS records for your IT person to add (about 5 minutes of work). Until it&apos;s verified, emails keep going
         out from Rampup.
       </p>
-      {!configured && <p className="error">Custom domains aren&apos;t switched on for Rampup yet.</p>}
+
       <label htmlFor="domain">Your company domain</label>
       <input id="domain" value={value} placeholder="yourcompany.com" maxLength={253} onChange={(e) => setValue(e.target.value)} />
       <button type="submit" disabled={a.busy || !configured}>{a.busy ? 'Connecting...' : 'Connect domain'}</button>

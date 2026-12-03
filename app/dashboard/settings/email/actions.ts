@@ -83,6 +83,12 @@ export async function addDomain(domainInput: string): Promise<ActionResult> {
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: NOT_AVAILABLE };
 
+  const supabase = await createClient();
+  const { data: usage } = await supabase.rpc('plan_usage', { p_company_id: auth.companyId }).maybeSingle();
+  if (!(usage as { custom_domain?: boolean } | null)?.custom_domain) {
+    return { ok: false, error: 'Sending from your own domain is included in the Team and Business plans. You can upgrade on the Billing page.' };
+  }
+
   const { data: mine } = await admin.from('company_email_domains').select('domain').eq('company_id', auth.companyId).maybeSingle();
   if (mine) return { ok: false, error: `Your company already has ${mine.domain} connected. Remove it first to use a different domain.` };
 

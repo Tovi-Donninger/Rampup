@@ -28,14 +28,16 @@ export default async function EmailSettingsPage() {
     );
   }
 
-  const [coRes, domRes] = await Promise.all([
+  const [coRes, domRes, usageRes] = await Promise.all([
     supabase.from('companies').select('name, email_sender_name, email_reply_to').eq('id', mem.company_id).maybeSingle(),
     supabase
       .from('company_email_domains')
       .select('domain, status, records, from_local_part, checked_at, verified_at')
       .eq('company_id', mem.company_id)
       .maybeSingle(),
+    supabase.rpc('plan_usage', { p_company_id: mem.company_id }).maybeSingle(),
   ]);
+  const planAllowsDomain = Boolean((usageRes.data as { custom_domain?: boolean } | null)?.custom_domain);
 
   if (coRes.error || !coRes.data) {
     return (
@@ -49,7 +51,7 @@ export default async function EmailSettingsPage() {
 
   const co = coRes.data;
   const dom = domRes.data;
-  const verifiedFrom = dom?.status === 'verified' ? `${dom.from_local_part}@${dom.domain}` : null;
+  const verifiedFrom = dom?.status === 'verified' && planAllowsDomain ? `${dom.from_local_part}@${dom.domain}` : null;
   const preview = senderFor(
     { companyName: co.name, senderName: co.email_sender_name, replyTo: co.email_reply_to, fromEmail: verifiedFrom },
     DEFAULT_FROM(),
@@ -84,6 +86,7 @@ export default async function EmailSettingsPage() {
         <DomainSection
           companyName={co.name}
           configured={domainsConfigured}
+          planAllows={planAllowsDomain}
           domain={
             dom
               ? {

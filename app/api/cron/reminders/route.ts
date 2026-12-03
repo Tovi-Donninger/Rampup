@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buildReminderEmails, type Candidate, type ReminderEmail } from '@/lib/reminders';
 import { domainsKey, refreshDomain, type DomainRow } from '@/lib/resend-domains';
+import { polarConfigured, syncCompanyBilling } from '@/lib/polar';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = createClient(url!, serviceKey!, { auth: { persistSession: false, autoRefreshToken: false } });
   const domains = await refreshDomains(supabase);
+  const billing = await resyncLapsedPlans(supabase);
   const { data, error } = await supabase.rpc('reminder_candidates');
   if (error) {
     console.error('reminders: could not load candidates', error.message);
@@ -63,7 +65,7 @@ export async function GET(request: NextRequest) {
     if (markErr) console.error('reminders: could not record sent reminders', markErr.message);
   }
 
-  return NextResponse.json({ ok: failed === 0, emails: emails.length, sent, failed, domains });
+  return NextResponse.json({ ok: failed === 0, emails: emails.length, sent, failed, domains, billing });
 }
 
 async function send(key: string, e: ReminderEmail, from: string): Promise<{ ok: boolean; status: number; detail: string }> {
@@ -114,6 +116,32 @@ async function refreshDomains(supabase: SupabaseClient): Promise<{ checked: numb
       failed += 1;
       console.error('reminders: domain check failed', r.status, r.kind, r.message);
       if (r.kind === 'not_enabled') break; // sending-only key: nothing else will work either
+    }
+  }
+  return { checked, failed };
+}
+
+/** Safety net for missed Polar webhooks: re-checks paid plans whose billing period has passed. */
+async function resyncLapsedPlans(supabase: SupabaseClient): Promise<{ checked: number; failed: number }> {
+  if (!polarConfigured()) return { checked: 0, failed: 0 };
+  const { data, error } = await supabase
+    .from('company_billing')
+    .select('company_id')
+    .neq('plan', 'free')
+    .lt('current_period_end', new Date().toISOString())
+    .limit(25);
+  if (error) {
+    console.error('reminders: could not load billing', error.message);
+    return { checked: 0, failed: 1 };
+  }
+  let checked = 0;
+  let failed = 0;
+  for (const row of data ?? []) {
+    const r = await syncCompanyBilling(supabase, row.company_id as string);
+    if (r.ok) checked += 1;
+    else {
+      failed += 1;
+      console.error('reminders: billing sync failed', r.status, r.message);
     }
   }
   return { checked, failed };
