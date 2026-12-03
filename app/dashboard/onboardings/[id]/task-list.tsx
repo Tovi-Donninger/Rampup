@@ -68,6 +68,8 @@ export default function TaskList({
     }
   }
 
+  // Tasks of a cancelled or completed onboarding are read-only and never "overdue".
+  const isActive = onboardingStatus === 'active';
   const done = tasks.filter((t) => t.status === 'done').length;
   const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
   const phases: string[] = [];
@@ -81,11 +83,16 @@ export default function TaskList({
 
   function setOnboardingStatus(status: string) {
     if (status === 'cancelled' && !window.confirm('Cancel this onboarding? Their portal link will stop working.')) return;
+    if (status === 'completed') {
+      const openRequired = tasks.filter((t) => t.required && t.status !== 'done').length;
+      const msg = openRequired
+        ? `${openRequired} required task${openRequired === 1 ? ' is' : 's are'} not done yet. Mark this onboarding complete anyway? Their portal link will stop working.`
+        : 'Mark this onboarding complete? Their portal link will stop working.';
+      if (!window.confirm(msg)) return;
+    }
     run((sb) => sb.from('onboardings').update({ status }).eq('id', onboardingId).select('id'));
   }
 
-  // Tasks of a cancelled (or otherwise closed) onboarding are read-only and never "overdue".
-  const isActive = onboardingStatus === 'active';
 
   return (
     <div>
@@ -95,13 +102,18 @@ export default function TaskList({
           <div style={{ width: `${pct}%`, height: 8, background: 'var(--accent)', borderRadius: 4 }} />
         </div>
         <p className="ok">Status: {onboardingStatus}</p>
-        {onboardingStatus === 'cancelled' && (
-          <p className="ok">This onboarding is cancelled, so its tasks can't be changed. Reopen it to continue.</p>
+        {!isActive && (
+          <p className="ok">
+            This onboarding is {onboardingStatus}, so its tasks can't be changed. Reopen it to continue.
+          </p>
         )}
-        {canManage && onboardingStatus === 'active' && (
-          <button type="button" className="btn danger" disabled={busy} onClick={() => setOnboardingStatus('cancelled')}>Cancel onboarding</button>
+        {canManage && isActive && (
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <button type="button" className="btn" disabled={busy} onClick={() => setOnboardingStatus('completed')}>Mark complete</button>
+            <button type="button" className="btn danger" disabled={busy} onClick={() => setOnboardingStatus('cancelled')}>Cancel onboarding</button>
+          </div>
         )}
-        {canManage && onboardingStatus === 'cancelled' && (
+        {canManage && !isActive && (
           <button type="button" className="btn secondary" disabled={busy} onClick={() => setOnboardingStatus('active')}>Reopen</button>
         )}
       </div>

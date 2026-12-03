@@ -23,6 +23,9 @@ Portal (new person, no login): /portal/<token>. Tokens are 64 hex chars, stored 
 - Day 2: /dashboard/templates list, template editor (phases, tasks, types, owners, due offsets), 5 starter templates (employee, contractor, client, vendor, remote employee)
 - Day 3: start an onboarding from a template, onboarding task view, cancel/reopen; dates use the company timezone
 - Day 4: /dashboard/tasks ("My tasks" for managers, grouped overdue/today/upcoming), portal link on each active onboarding, /portal/<token> for the new person (checkbox, acknowledge, form answers; uploads not yet). Migrations saved in the repo.
+- Day 5: /dashboard/reports (managers/admins: summary tiles, progress by person, overdue tasks with who it waits on); "Mark complete" on onboardings (completed_at is set by a DB trigger; closing an onboarding revokes its portal links); daily reminders via Vercel cron (vercel.json, 06:00 UTC) -> /api/cron/reminders, which uses the service-role key server-side with RPCs reminder_candidates / mark_reminded (service_role only; a task is emailed at most once per 3 days; the new person only while they have a working portal link) and sends through Resend; Sentry (@sentry/nextjs pinned 11.14.0, config import from '@sentry/nextjs/config') with no personal data collected and portal tokens scrubbed from every event.
+- Day 5 env vars (Vercel): RESEND_API_KEY, SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY), NEXT_PUBLIC_SENTRY_DSN / SENTRY_DSN, optional SENTRY_AUTH_TOKEN/ORG/PROJECT, optional CRON_SECRET, RESEND_FROM, APP_URL. Without them reminders return 503 "not configured" and Sentry stays off.
+- Testing rule: test every piece (all roles, signed-out, and every button) and fix failures before moving to the next day. Use rolled-back SQL transactions with `set local role` + request.jwt.claims to test roles without creating real accounts.
 - Known gaps: file uploads (Supabase Storage) not built. The production URL is publicly reachable (portal tested signed-out); Vercel protection only affects preview URLs.
 
 ## Next steps (7-day plan)
@@ -30,7 +33,7 @@ Portal (new person, no login): /portal/<token>. Tokens are 64 hex chars, stored 
 2. (done) Save Supabase migrations into the repo.
 3. (done) Start an onboarding from a template.
 4. (done) Task view for managers + magic-link portal for the new hire.
-5. Reports (progress, overdue), email reminders (Resend), Sentry.
+5. (built, see Day 5) Reports (progress, overdue), email reminders (Resend), Sentry.
 6. Polar billing, then launch prep. Pricing hypothesis: Free, ~$19, ~$49, ~$99 per month flat per company.
 7. Before public launch: turn off Vercel SSO protection, set Node 22.x (already), set Supabase Auth Site URL (already set to the Vercel URL).
 

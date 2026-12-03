@@ -37,6 +37,7 @@ export default async function Dashboard() {
             })}
           </ul>
           <p><Link href="/dashboard/tasks">My tasks &rarr;</Link></p>
+          <p><Link href="/dashboard/reports">Reports &rarr;</Link></p>
           <p><Link href="/dashboard/onboardings">Onboardings &rarr;</Link></p>
           <p><Link href="/dashboard/templates">Onboarding templates &rarr;</Link></p>
         </div>
