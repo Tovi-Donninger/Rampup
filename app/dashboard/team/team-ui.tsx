@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { INVITE_ROLES, roleLabel } from '@/lib/invites';
 import { validateEmail } from '@/lib/validation';
 import { changeRole, inviteMember, removeMember, revokeInvite } from './actions';
 
 export function InviteForm() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('member');
   const [busy, setBusy] = useState(false);
@@ -26,6 +28,7 @@ export function InviteForm() {
       if (!r.ok) return setError(r.error);
       setDone(r);
       setEmail('');
+      router.refresh();
     } catch {
       setError('Could not reach the server. Check your connection and try again.');
     } finally {
@@ -73,6 +76,7 @@ export function InviteForm() {
 }
 
 export function MemberRow(props: { id: string; email: string; name: string | null; role: string; isMe: boolean; canEdit: boolean }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,6 +86,7 @@ export function MemberRow(props: { id: string; email: string; name: string | nul
     try {
       const r = await fn();
       if (!r.ok) setError(r.error ?? 'Something went wrong. Please try again.');
+      else router.refresh();
     } catch {
       setError('Could not reach the server. Check your connection and try again.');
     } finally {
@@ -135,6 +140,7 @@ export function MemberRow(props: { id: string; email: string; name: string | nul
 }
 
 export function InviteRow(props: { id: string; email: string; role: string; expired: boolean }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -153,6 +159,7 @@ export function InviteRow(props: { id: string; email: string; role: string; expi
             try {
               const r = await revokeInvite(props.id);
               if (!r.ok) setError(r.error);
+              else router.refresh();
             } catch {
               setError('Could not reach the server. Check your connection and try again.');
             } finally {
