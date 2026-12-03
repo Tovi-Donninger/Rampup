@@ -1,0 +1,36 @@
+# Rampup - project notes for Claude Code
+
+Rampup is an onboarding tracker SaaS for any company (employees, contractors, clients, vendors).
+Owner: Tovi (HR background, based in Israel, timezone Asia/Jerusalem). Explain things in plain, non-technical language and avoid asking the owner to do manual steps; do the work yourself.
+
+## Stack
+- Next.js 15 (App Router) + TypeScript, deployed on Vercel (project `rampup`, team `donninger`). Pushing to `main` on GitHub (Tovi-Donninger/Rampup) auto-deploys to https://rampup-donninger.vercel.app
+- Supabase (Postgres, Auth, RLS), project id `jtpjeehdmuinuqoajcas`, region eu-central-1
+- Env vars (already set on Vercel): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+- Payments planned: Polar (merchant of record; Stripe is not available in Israel), Paddle as backup
+- Never commit secrets. `.env*` is git-ignored.
+
+## Data model
+Template -> Phases -> Template tasks. Onboarding = one person going through a template; tasks are copied per onboarding so editing a template never changes onboardings in progress.
+Tables: companies, members (roles admin/manager/member), templates, template_phases, template_tasks, onboardings, onboarding_tasks, onboarding_files, onboarding_portal_links.
+Task types: checkbox, form, upload, acknowledge, approval. Owners: onboardee, manager, specific_member.
+Multi-tenant via composite FKs (id, company_id) and RLS using private helper functions (private.is_member / is_admin / is_manager_or_admin ...). Only admins can write templates. Public RPCs: create_company(p_name, p_country, p_timezone, p_language), seed_starter_templates(p_company_id).
+Schema was applied through Supabase migrations (core_schema_tables, row_level_security_and_guards, portal_links_server_only_policy, foreign_key_indexes, seed_starter_templates). The SQL is NOT yet saved in this repo: dump it into supabase/migrations/ from the live database.
+
+## Done so far
+- Sign up / sign in (email + password), company creation, dashboard, /api/health, validation + vitest tests
+- Day 2 (written, not yet confirmed building on Vercel): /dashboard/templates list, template editor (phases, tasks, types, owners, due offsets), 5 starter templates (employee, contractor, client, vendor, remote employee)
+
+## Next steps (7-day plan)
+1. Confirm the latest Vercel build passes; fix any compile errors.
+2. Save Supabase migrations into the repo.
+3. Start an onboarding from a template (person name/email, start date, manager; copy tasks with due dates).
+4. Task view for managers + magic-link portal for the new hire (mobile friendly; token hash stored, service-key server side only).
+5. Reports (progress, overdue), email reminders (Resend), Sentry.
+6. Polar billing, then launch prep. Pricing hypothesis: Free, ~$19, ~$49, ~$99 per month flat per company.
+7. Before public launch: turn off Vercel SSO protection, set Node 22.x (already), set Supabase Auth Site URL (already set to the Vercel URL).
+
+## Working rules
+- Run `npm install`, `npm run build` and `npm test` before pushing. Fix errors before committing.
+- Validate all inputs and show clear error messages; handle network failures.
+- Commit with clear messages and push to main.

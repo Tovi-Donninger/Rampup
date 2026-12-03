@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import CreateCompany from './create-company';
@@ -35,6 +36,8 @@ export default async function Dashboard() {
               return <li key={r.id}>{c?.name ?? 'Company'} ({r.role})</li>;
             })}
           </ul>
+          <p><Link href="/dashboard/onboardings">Onboardings &rarr;</Link></p>
+          <p><Link href="/dashboard/templates">Onboarding templates &rarr;</Link></p>
         </div>
       )}
     </main>
